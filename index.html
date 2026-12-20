@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What's being edited on Wikipedia right now</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.plot.ly/plotly-basic-4.3.1.min.js"
+          integrity="sha384-a9dSNTqokvbB2fBqbZ5jXASQCrbOqiPUamBRgRefEpjobx77awiWQGAP/IPwqrXh"
+          crossorigin="anonymous"></script>
+  <script defer src="tally.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>What's being edited on Wikipedia right now</h1>
+    <p>Volunteers change Wikipedia around the clock. This page counts edits to English Wikipedia articles over the last 10 minutes, then shows the live stream of edits from every Wikimedia project.</p>
+
+    <section id="tally">
+      <h2>The last 10 minutes on English Wikipedia</h2>
+      <p id="tally-notice">Loading the last 10 minutes of edits...</p>
+      <div id="tally-body" hidden>
+        <p id="tally-overview"></p>
+
+        <h3>What kinds of edits were they?</h3>
+        <p id="tally-types-text"></p>
+        <div class="tally-scroll">
+          <table class="tally-table">
+            <thead><tr><th>Type</th><th>What it means</th><th>Edits</th><th>Share</th></tr></thead>
+            <tbody id="tally-types"></tbody>
+          </table>
+        </div>
+
+        <h3>Which articles were edited most?</h3>
+        <p id="tally-articles-text"></p>
+        <div class="tally-scroll">
+          <table class="tally-table">
+            <thead><tr><th>Article</th><th>Edits</th><th>Editors</th><th>Types of edit</th><th>Size change (bytes)</th></tr></thead>
+            <tbody id="tally-articles"></tbody>
+          </table>
+        </div>
+        <p id="tally-more" class="note"></p>
+        <p class="note">Only articles are counted, not talk pages, user pages, files or categories. The tally updates every 10 seconds. The wiki filter below doesn't change it, but Pause and Exit do.</p>
+      </div>
+    </section>
+
+    <h2>The live stream</h2>
+    <p>Edits from every Wikimedia project over the last 10 seconds.</p>
+
+    <form id="controls" autocomplete="off">
+      <fieldset id="choices">
+        <legend>Choose a view</legend>
+        <label><input type="radio" name="choice" value="1" checked> 1. Size: count the items in the cache</label>
+        <label><input type="radio" name="choice" value="2"> 2. Read: show the live table of edits</label>
+        <label><input type="radio" name="choice" value="3"> 3. Exit: disconnect from the stream</label>
+      </fieldset>
+
+      <fieldset id="wikis">
+        <legend>Filter by wiki</legend>
+        <!-- app.js adds a radio button for each new wiki in the stream -->
+        <div id="wiki-options">
+          <label><input type="radio" name="wiki" value="all" checked> <span>All wikis</span></label>
+        </div>
+      </fieldset>
+
+      <div id="toolbar">
+        <button type="button" id="pause">Pause</button>
+        <span id="status" role="status">Stream: Connecting...</span>
+      </div>
+    </form>
+
+    <p id="message" hidden></p>
+
+    <section id="size-view">
+      <p id="count"><strong id="count-number">0</strong> items in the cache<span id="count-source"></span></p>
+      <p id="chart-error" hidden>The charts could not be loaded. The rest of the page still works.</p>
+      <div id="charts">
+        <figure>
+          <figcaption>Items in the cache over the last 2 minutes</figcaption>
+          <div id="size-chart" class="chart"></div>
+        </figure>
+        <figure id="wikis-figure">
+          <figcaption>Most active wikis, by items in the cache</figcaption>
+          <div id="wikis-chart" class="chart"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="read-view" hidden>
+      <p id="table-summary"></p>
+      <div id="table-scroll" tabindex="0" role="region" aria-label="Live table of edits">
+        <table>
+          <thead><tr id="table-head"></tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
