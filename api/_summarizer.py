@@ -259,58 +259,49 @@ class FileStore:
 
 
 class RedisStore:
-    """For Vercel, where each request may run on a fresh copy: Upstash Redis."""
+    """For Vercel, where each request may run on a fresh copy: a Redis database at REDIS_URL."""
 
     PREFIX = "wiki-tally:"
 
-    def __init__(self, url, token):
-        self.url, self.token = url.rstrip("/"), token
+    def __init__(self, url):
+        import redis  # only needed on Vercel, so server.py runs without it
+
+        self.db = redis.Redis.from_url(
+            url, decode_responses=True, socket_timeout=10, socket_connect_timeout=10
+        )
 
     @classmethod
     def from_environment(cls):
-        url = os.environ.get("UPSTASH_REDIS_REST_URL") or os.environ.get("KV_REST_API_URL")
-        token = os.environ.get("UPSTASH_REDIS_REST_TOKEN") or os.environ.get("KV_REST_API_TOKEN")
-        if not url or not token:
-            raise SetupError("Summary storage isn't set up yet: add Upstash Redis to the Vercel project.")
-        return cls(url, token)
-
-    def command(self, *args):
-        request = urllib.request.Request(
-            self.url,
-            data=json.dumps([str(a) for a in args]).encode(),
-            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(request, timeout=10) as response:
-            reply = json.load(response)
-        if "error" in reply:
-            raise RuntimeError(f"Redis: {reply['error']}")
-        return reply["result"]
+        url = os.environ.get("REDIS_URL")
+        if not url:
+            raise SetupError("Summary storage isn't set up yet: connect a Redis database to the Vercel project.")
+        return cls(url)
 
     def get_cached(self):
-        reply = self.command("GET", self.PREFIX + "latest")
+        reply = self.db.get(self.PREFIX + "latest")
         return json.loads(reply) if reply else None
 
     def set_cached(self, reply):
-        self.command("SET", self.PREFIX + "latest", json.dumps(reply), "EX", REUSE_SECONDS)
+        self.db.set(self.PREFIX + "latest", json.dumps(reply), ex=REUSE_SECONDS)
 
     def try_lock(self):
-        return self.command("SET", self.PREFIX + "lock", "1", "NX", "EX", LOCK_SECONDS) == "OK"
+        return bool(self.db.set(self.PREFIX + "lock", "1", nx=True, ex=LOCK_SECONDS))
 
     def unlock(self):
-        self.command("DEL", self.PREFIX + "lock")
+        self.db.delete(self.PREFIX + "lock")
 
     def reserve(self, day, amount, budget):
         key = self.PREFIX + "spent:" + day
         # Adding first and taking it back if over makes this safe with several copies running
-        total = float(self.command("INCRBYFLOAT", key, f"{amount:.10f}"))
-        self.command("EXPIRE", key, 2 * 24 * 3600)
+        total = float(self.db.incrbyfloat(key, amount))
+        self.db.expire(key, 2 * 24 * 3600)
         if total > budget:
-            self.command("INCRBYFLOAT", key, f"{-amount:.10f}")
+            self.db.incrbyfloat(key, -amount)
             return False
         return True
 
     def adjust(self, day, amount):
-        return float(self.command("INCRBYFLOAT", self.PREFIX + "spent:" + day, f"{amount:.10f}"))
+        return float(self.db.incrbyfloat(self.PREFIX + "spent:" + day, amount))
 
 
 # 4. Writing a summary

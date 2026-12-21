@@ -1,7 +1,7 @@
 """Vercel function: GET /api/summary returns the latest summary of English Wikipedia.
 
-Needs ANTHROPIC_API_KEY and Upstash Redis (UPSTASH_REDIS_REST_URL and _TOKEN, or the
-KV_REST_API_URL and _TOKEN names), set in the Vercel project's environment variables.
+Needs ANTHROPIC_API_KEY and REDIS_URL (added when a Redis database is connected to the
+project), set in the Vercel project's environment variables.
 """
 
 import json
