@@ -42,7 +42,7 @@ function showSummary(status, text) {
 const dollars = (value) => `$${value.toFixed(value < 0.01 ? 4 : 2)}`;
 
 async function requestSummary() {
-  const tally = frozen ? frozen.tally : tallySnapshot();
+  const tally = tallySnapshot();
   if (!tally?.edits.length) {
     showSummary("There are no edits to summarize yet.");
     return;

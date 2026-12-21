@@ -1,8 +1,14 @@
 :root {
   color-scheme: light;
-  --text: #191919;
-  --text-muted: #595959;
-  --border: #ccc;
+  /* Fonts and colours follow Wikipedia's current design (Vector 2022 and Codex) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
+  --font-serif: "Linux Libertine", "Georgia", "Times", "Source Serif Pro", serif;
+  --text: #202122;
+  --text-muted: #54595d;
+  --border: #a2a9b1;
+  --panel: #f8f9fa;
+  --link: #36c;
+  --link-visited: #6b4ba1;
   --grid: #e5e5e5;
   --series: #257de0;
 }
@@ -13,8 +19,9 @@ body {
   margin: 0;
   background: #fff;
   color: var(--text);
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
 main {
@@ -23,76 +30,10 @@ main {
   padding: 0 16px;
 }
 
-fieldset {
-  min-width: 0;
-  margin: 0 0 16px;
-  padding: 0;
-  border: 0;
-}
-
-legend {
-  margin-bottom: 8px;
-  padding: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-#choices label {
-  display: block;
-  margin: 8px 0;
-}
-
-#wiki-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 4px 12px;
-  max-height: 220px;
-  overflow-y: auto;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-#toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 16px 0;
-}
-
-#pause, #summarize {
+#summarize {
   min-width: 100px;
   padding: 6px 16px;
   font: inherit;
-}
-
-#status { color: var(--text-muted); }
-
-#count { font-size: 1.5rem; }
-
-#charts {
-  display: grid;
-  gap: 24px;
-}
-
-@media (min-width: 900px) {
-  #charts { grid-template-columns: 1fr 1fr; }
-}
-
-figure {
-  min-width: 0;
-  margin: 0;
-}
-
-figcaption { font-weight: 600; }
-
-.chart { height: 340px; }
-
-#table-scroll {
-  max-height: 70vh;
-  overflow: auto;
-  border: 1px solid var(--border);
-  font-size: 0.85rem;
 }
 
 table {
@@ -111,13 +52,6 @@ th, td {
   vertical-align: top;
 }
 
-th {
-  position: sticky;
-  top: 0;
-  background: #f2f2f2;
-  white-space: nowrap;
-}
-
 #tally {
   margin: 24px 0 40px;
   padding: 8px 20px 12px;
@@ -129,12 +63,6 @@ th {
 
 #tally-overview { font-size: 1.15rem; }
 
-#summary {
-  margin: 16px 0 24px;
-  padding: 12px 16px;
-  border-left: 4px solid var(--series);
-  background: #f5f9fe;
-}
 
 #summary-text {
   max-width: 75ch;
@@ -147,10 +75,92 @@ th {
 
 .tally-scroll { overflow-x: auto; }
 
-.tally-table th, .tally-table td { min-width: 0; }
+.tally-table { width: 100%; }
 
-.tally-table th { background: none; border-bottom: 2px solid var(--border); }
+.tally-table th, .tally-table td { width: auto; min-width: 0; }
 
-#tally-types td:nth-child(n + 3), #tally-articles td:is(:nth-child(2), :nth-child(3), :nth-child(5)) {
+.tally-table th { white-space: nowrap; border-bottom: 2px solid var(--border); }
+
+#tally-articles td:is(:nth-child(2), :nth-child(3), :nth-child(5)) {
   font-variant-numeric: tabular-nums;
 }
+
+/* Wikipedia-style headings: serif titles with a rule underneath, bold sans subheadings */
+h1, h2 {
+  margin: 1em 0 0.25em;
+  padding-bottom: 0.15em;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-serif);
+  font-weight: normal;
+  line-height: 1.375;
+}
+
+h1 { font-size: 1.8em; }
+
+h2 { font-size: 1.5em; }
+
+#tally h1 { margin-top: 0.25em; }
+
+a { color: var(--link); text-decoration: none; }
+
+a:visited { color: var(--link-visited); }
+
+a:hover { text-decoration: underline; }
+
+#tally-columns {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+@media (min-width: 760px) {
+  #tally-columns { grid-template-columns: 1fr 1fr; }
+}
+
+.tally-panel {
+  min-width: 0;
+  padding: 4px 16px 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.tally-panel h2 {
+  margin-top: 0.5em;
+  border-bottom: 0;
+  font-family: var(--font-sans);
+  font-size: 1.1em;
+  font-weight: bold;
+}
+
+/* Break long titles between words, not inside them; the table scrolls sideways if needed */
+.tally-table td { overflow-wrap: break-word; }
+
+/* The articles table with the most active wikis beside it */
+#articles-row {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  #articles-row { grid-template-columns: minmax(0, 1fr) 380px; }
+}
+
+#articles, #activity { min-width: 0; }
+
+#activity-total {
+  margin: 8px 0 0;
+  font-size: 1.1rem;
+}
+
+#activity-number {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 3rem;
+  font-weight: normal;
+  line-height: 1.1;
+}
+
+#activity-period { margin-top: 0; }
+
+#activity-chart { height: 420px; }

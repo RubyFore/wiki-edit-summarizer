@@ -1,10 +1,10 @@
-// Tallies English Wikipedia article edits from the last 10 minutes, by type and by
+// Tallies English Wikipedia article edits from the last 2 minutes, by type and by
 // article. app.js calls these functions; load this file before it.
 
 "use strict";
 
 const TALLY_WIKI = "enwiki";
-const TALLY_MS = 600_000;
+const TALLY_MS = 120_000;
 const TALLY_REFRESH_MS = 10_000;
 const MAX_ARTICLES = 15;
 const ARTICLE_URL = "https://en.wikipedia.org/wiki/";
@@ -85,7 +85,7 @@ function tallyEvent(data) {
   });
 }
 
-// The stream only has new edits, so ask Wikipedia for the 10 minutes before connecting
+// The stream only has new edits, so ask Wikipedia for the 2 minutes before connecting
 async function loadRecentEdits(connection) {
   const connectedAt = Date.now();
   let since = connectedAt - TALLY_MS;
@@ -101,7 +101,9 @@ async function loadRecentEdits(connection) {
     }
   } catch (error) {
     console.warn("Earlier edits could not be loaded; the tally starts from now.", error);
-    since = tallySince ?? connectedAt;
+    // Stream edits carry Wikipedia's timestamp, in whole seconds and usually a moment
+    // old, so start a little before connecting to keep the first ones
+    since = tallySince ?? connectedAt - 5000;
   }
   if (source !== connection) return; // disconnected in the meantime
   for (const edit of edits) {
@@ -125,7 +127,7 @@ function clearTally() {
   tallySince = null;
 }
 
-// The edits in the last 10 minutes, and the period they cover
+// The edits in the last 2 minutes, and the period they cover
 function tallySnapshot() {
   const end = Date.now();
   for (const [id, edit] of articleEdits) {
@@ -180,7 +182,9 @@ function overviewText({ start, end, edits }, articles) {
   const sentences = [
     `Between ${clock(start)} and ${clock(end)}, ${plural(editorCount(edits), "editor")} made ` +
       `${plural(edits.length, "edit")} to ${plural(articles.length, "English Wikipedia article")}` +
-      (minutes >= 2 ? `, about ${number(Math.round(edits.length / minutes))} a minute.` : "."),
+      (minutes >= 2 && edits.length / minutes >= 1
+        ? `, about ${number(Math.round(edits.length / minutes))} a minute.`
+        : "."),
     bots ? `Bots made ${number(bots)} of them.` : "None of them were made by bots.",
   ];
   if (change) {
@@ -218,7 +222,7 @@ function articlesText(articles) {
   const [top, second] = articles;
   const tied = second?.edits.length === top.edits.length;
   return (
-    `Most articles are edited only once in 10 minutes; ${number(repeated)} of these ${number(articles.length)} ` +
+    `Most articles are edited only once in 2 minutes; ${number(repeated)} of these ${number(articles.length)} ` +
     `${repeated === 1 ? "was" : "were"} edited more than once. ` +
     `${tied ? "One of the busiest" : "The busiest"} was ${top.title}, with ${plural(top.edits.length, "edit")} ` +
     `by ${plural(editorCount(top.edits), "editor")}. Where counts are equal, larger changes come first.`
@@ -241,18 +245,17 @@ function articleLink(title) {
 function showTallyNotice(text) {
   $("tally-notice").textContent = text;
   $("tally-notice").hidden = !text;
-  $("tally-body").hidden = Boolean(text);
+  // The most active wikis come from the live stream, so they stay visible
+  $("tally-columns").hidden = Boolean(text);
+  $("articles").hidden = Boolean(text);
+  $("tally-footnote").hidden = Boolean(text);
 }
 
 function renderTally() {
   tallyDrawnAt = Date.now();
-  if (!source) {
-    showTallyNotice("The stream is disconnected. Choose 1 or 2 below to start the tally again.");
-    return;
-  }
-  const tally = frozen ? frozen.tally : tallySnapshot();
+  const tally = tallySnapshot();
   if (!tally) {
-    showTallyNotice("Loading the last 10 minutes of edits...");
+    showTallyNotice("Loading the last 2 minutes of edits...");
     return;
   }
   if (!tally.edits.length) {
@@ -267,14 +270,9 @@ function renderTally() {
   const partial = end - start < TALLY_MS - 1000;
   $("tally-overview").textContent =
     overviewText(tally, articles) +
-    (partial ? " Earlier edits couldn't be loaded, so the tally is still building up to 10 minutes." : "");
+    (partial ? " Earlier edits couldn't be loaded, so the tally is still building up to 2 minutes." : "");
   $("tally-types-text").textContent = typesText(edits, types);
   $("tally-articles-text").textContent = articlesText(articles);
-  $("tally-types").replaceChildren(
-    ...types.map(([type, count]) =>
-      tallyRow([type.name, type.about, number(count), share(count, edits.length)])
-    )
-  );
 
   const focused = $("tally-articles").contains(document.activeElement) && document.activeElement.href;
   const shown = articles.slice(0, MAX_ARTICLES);
@@ -299,5 +297,6 @@ function renderTally() {
 }
 
 function refreshTally() {
-  if (Date.now() - tallyDrawnAt >= TALLY_REFRESH_MS) renderTally();
+  // While a notice is showing, check every time so the tally appears as soon as it can
+  if (!$("tally-notice").hidden || Date.now() - tallyDrawnAt >= TALLY_REFRESH_MS) renderTally();
 }
