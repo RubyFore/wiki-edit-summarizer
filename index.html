@@ -10,6 +10,7 @@
           crossorigin="anonymous"></script>
   <script defer src="tally.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="summary.js"></script>
 </head>
 <body>
   <main>
@@ -21,6 +22,12 @@
       <p id="tally-notice">Loading the last 10 minutes of edits...</p>
       <div id="tally-body" hidden>
         <p id="tally-overview"></p>
+
+        <div id="summary">
+          <button type="button" id="summarize">Summarize with Claude</button>
+          <p id="summary-text"></p>
+          <p id="summary-status" class="note" role="status"></p>
+        </div>
 
         <h3>What kinds of edits were they?</h3>
         <p id="tally-types-text"></p>

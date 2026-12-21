@@ -1,1 +1,3 @@
 .DS_Store
+.summary-spend.json
+__pycache__/

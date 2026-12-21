@@ -50,13 +50,18 @@ let tallySince = null; // every edit from this time on is known; null while load
 let tallyDrawnAt = 0;
 
 // 1. Collecting the edits
-function typeOfEdit(parsedcomment, isNew) {
-  if (isNew) return NEW_ARTICLE;
+// The editor's note as plain text, without the name of the section edited: section
+// names say where the edit was, not what it did
+function readNote(parsedcomment) {
   const page = new DOMParser().parseFromString(parsedcomment ?? "", "text/html");
-  // Section names say where the edit was, not what it did
   page.querySelectorAll(".autocomment").forEach((section) => section.remove());
-  const note = page.body.textContent.replace(/https?:\/\/\S+/g, "").trim();
-  if (!/[\p{L}\p{N}+]/u.test(note)) return NOT_STATED;
+  const note = page.body.textContent.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+  return /[\p{L}\p{N}+]/u.test(note) ? note.slice(0, 150) : "";
+}
+
+function typeOfEdit(note, isNew) {
+  if (isNew) return NEW_ARTICLE;
+  if (!note) return NOT_STATED;
   return EDIT_TYPES.find((type) => type.words.test(note)) ?? OTHER;
 }
 
@@ -68,13 +73,15 @@ function addArticleEdit(id, edit) {
 function tallyEvent(data) {
   const isNew = data.type === "new";
   if (data.wiki !== TALLY_WIKI || data.namespace !== 0 || !(isNew || data.type === "edit")) return;
+  const note = readNote(data.parsedcomment);
   addArticleEdit(data.revision.new, {
     title: data.title,
     user: data.user,
     bot: data.bot,
     time: data.timestamp * 1000,
     change: (data.length?.new ?? 0) - (data.length?.old ?? 0),
-    type: typeOfEdit(data.parsedcomment, isNew),
+    note,
+    type: typeOfEdit(note, isNew),
   });
 }
 
@@ -98,13 +105,15 @@ async function loadRecentEdits(connection) {
   }
   if (source !== connection) return; // disconnected in the meantime
   for (const edit of edits) {
+    const note = readNote(edit.parsedcomment);
     addArticleEdit(edit.revid, {
       title: edit.title,
       user: edit.user,
       bot: edit.bot,
       time: Date.parse(edit.timestamp),
       change: edit.newlen - edit.oldlen,
-      type: typeOfEdit(edit.parsedcomment, edit.type === "new"),
+      note,
+      type: typeOfEdit(note, edit.type === "new"),
     });
   }
   tallySince = since;
