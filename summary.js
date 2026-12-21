@@ -1,38 +1,8 @@
-// Asks server.py for a summary of the tally, written by Claude Haiku.
-// Uses the tally from tally.js and $ from app.js, so it loads after both.
+// Shows the latest summary of the last 2 minutes on English Wikipedia, written by
+// Claude Haiku. The server fetches the edits itself, so the page sends nothing.
+// Uses $ and clock from app.js and tally.js, so it loads after both.
 
 "use strict";
-
-const MAX_SUMMARY_ARTICLES = 15;
-const MAX_SUMMARY_NOTES = 40;
-
-// What the server needs to know: counts, the busiest articles and the common notes
-function summaryRequest({ start, end, edits }) {
-  const articles = groupByArticle(edits);
-  const notes = new Map();
-  for (const { note } of edits) if (note) notes.set(note, (notes.get(note) ?? 0) + 1);
-  return {
-    start: Math.round(start),
-    end: Math.round(end),
-    edits: edits.length,
-    articles: articles.length,
-    editors: editorCount(edits),
-    bots: edits.filter((edit) => edit.bot).length,
-    change: edits.reduce((sum, edit) => sum + edit.change, 0),
-    types: countByType(edits).map(([type, count]) => ({ name: type.name, count })),
-    top_articles: articles.slice(0, MAX_SUMMARY_ARTICLES).map((article) => ({
-      title: article.title,
-      edits: article.edits.length,
-      editors: editorCount(article.edits),
-      change: article.change,
-      types: countByType(article.edits).map(([type]) => type.name),
-    })),
-    notes: [...notes]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, MAX_SUMMARY_NOTES)
-      .map(([note, count]) => ({ note, count })),
-  };
-}
 
 function showSummary(status, text) {
   if (text !== undefined) $("summary-text").textContent = text;
@@ -42,22 +12,13 @@ function showSummary(status, text) {
 const dollars = (value) => `$${value.toFixed(value < 0.01 ? 4 : 2)}`;
 
 async function requestSummary() {
-  const tally = tallySnapshot();
-  if (!tally?.edits.length) {
-    showSummary("There are no edits to summarize yet.");
-    return;
-  }
   $("summarize").disabled = true;
   showSummary("Asking Claude for a summary...");
   try {
-    const response = await fetch("/summary", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(summaryRequest(tally)),
-    });
+    const response = await fetch("api/summary", { cache: "no-store" });
     const reply = await response.json().catch(() => ({}));
     if (!response.ok || !reply.summary) {
-      showSummary(reply.error ?? "The summary server didn't answer. Is server.py running?");
+      showSummary(reply.error ?? "The summary service didn't answer. Try again later.");
       return;
     }
     const period = `${clock(reply.start)} to ${clock(reply.end)}`;
@@ -70,7 +31,7 @@ async function requestSummary() {
       reply.summary
     );
   } catch {
-    showSummary("The summary server didn't answer. Is server.py running?");
+    showSummary("The summary service didn't answer. Try again later.");
   } finally {
     $("summarize").disabled = false;
   }
@@ -78,6 +39,6 @@ async function requestSummary() {
 
 if (location.protocol === "file:") {
   $("summarize").disabled = true;
-  showSummary("Summaries need the local server. In this folder run: python server.py, then open http://localhost:8000");
+  showSummary("Summaries need the site's web address. On this Mac, run python server.py in this folder, then open http://localhost:8000");
 }
 $("summarize").addEventListener("click", requestSummary);

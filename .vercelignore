@@ -1,0 +1,6 @@
+# Only the page, the summary function and its requirements are published
+server.py
+.summary-spend.json
+__pycache__/
+**/__pycache__/
+.DS_Store
